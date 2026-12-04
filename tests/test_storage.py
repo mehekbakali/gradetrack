@@ -52,3 +52,38 @@ def test_invalid_data_structure(tmp_path):
 
     with pytest.raises(ValueError):
         storage.load()
+
+
+def test_invalid_course_structure(tmp_path):
+    filename = tmp_path / "grades.json"
+    filename.write_text('{"Math": 100}')
+
+    with pytest.raises(ValueError):
+        GradeStorage(filename).load()
+
+
+def test_missing_category_fields(tmp_path):
+    filename = tmp_path / "grades.json"
+    filename.write_text('{"Math": [{"name": "Exam"}]}')
+
+    with pytest.raises(ValueError):
+        GradeStorage(filename).load()
+
+
+def test_invalid_grade_type(tmp_path):
+    storage = GradeStorage(tmp_path / "grades.json")
+
+    with pytest.raises(ValueError):
+        storage.save({
+            "Math": [{"name": "Exam", "grade": "invalid", "weight": 30}]
+        })
+
+
+def test_invalid_save_preserves_existing_data(tmp_path):
+    storage = GradeStorage(tmp_path / "grades.json")
+    storage.save({"Math": []})
+
+    with pytest.raises(ValueError):
+        storage.save({"Math": 100})
+
+    assert storage.load() == {"Math": []}
